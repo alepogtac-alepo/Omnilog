@@ -1,0 +1,16 @@
+# /etc/omnilog-gui.conf  -  environment for the OmniLog Analyzer service.
+# install-service.sh generates this for you; this is a reference copy.
+PYTHON=/usr/bin/python3
+DIR=/home/alepo/OmniLogs/source
+PORT=8088
+# 0.0.0.0 = reachable over the VPN. Use 127.0.0.1 to force SSH-tunnel-only.
+BIND=0.0.0.0
+# Login token shown on the GUI login page. Keep it secret.
+TOKEN=change-me-to-something-random
+# Used by the SysV init script to drop privileges.
+SVC_USER=alepo
+NO_AUTH=0
+# HTTPS certificate + key (install-service.sh generates a self-signed pair
+# into <DIR>/config/.ssl/ by default; blank = plain HTTP).
+CERT_FILE=/home/alepo/OmniLogs/source/config/.ssl/omnilog.crt
+KEY_FILE=/home/alepo/OmniLogs/source/config/.ssl/omnilog.key

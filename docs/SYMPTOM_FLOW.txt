@@ -1,0 +1,228 @@
+======================================================================
+  SYMPTOM-DRIVEN COLLECTION  (collect.sh start  -> Path 2)
+======================================================================
+
+A guided flow inside `./collect.sh start` for incident response.
+The engineer picks the SYMPTOM the customer is seeing; the script
+resolves which apps to fetch logs for and prints a checklist of
+manual diagnostics to run on the remote.
+
+
+----------------------------------------------------------------------
+1. TRIGGER
+----------------------------------------------------------------------
+
+    ./collect.sh start
+
+You see:
+
+      1) Select Applications Manually   (multi-select from inventory)
+      2) Select by Current Issue        (symptom-driven, guided)
+    Choice [1]: 2
+
+
+----------------------------------------------------------------------
+2. SYMPTOM MENU  (built from config/symptoms.conf)
+----------------------------------------------------------------------
+
+    ======================================================================
+    Symptom-driven collection
+    ======================================================================
+    [INFO] What issue is currently being faced?
+       1) Call Drop / Authentication Failure
+       2) Charging / Balance Sync Latency
+       3) Diameter Reject Storm
+       4) Recharge Failure / PC Stuck
+       5) EMS / Portal Slow or Unresponsive
+       6) Realm Sync / Provisioning Failure
+       7) CGW / Charging Gateway Hang
+       8) Billing Mediation Delay
+    Select option [1-8] [1]: 1
+
+The list is built from every [ISSUE: ...] block in symptoms.conf.
+Add or remove sections in that file -> menu updates. Order in the
+file = order in the menu.
+
+
+----------------------------------------------------------------------
+3. RESOLUTION  (cross-reference with this customer's inventory)
+----------------------------------------------------------------------
+
+For the picked symptom (say #1 Call Drop / Authentication Failure),
+symptoms.conf says:
+
+    [ISSUE: Call Drop / Authentication Failure]
+    APPS=AAA,PCRF
+    DIAGNOSTICS=threaddump,gdb_process
+    GUIDANCE=Auth failures and call drops usually point at AAA realm
+     config, Diameter session state, or PCRF policy timeouts. Capture
+     a JVM thread dump on the AAA process (kill -3 <PID>); if the
+     process appears hung, take a gdb backtrace too.
+
+The script cross-references APPS= against this customer's
+config/inventory.txt:
+
+    ======================================================================
+    Resolved for [Call Drop / Authentication Failure]
+    [INFO] Apps from symptom : AAA,PCRF
+    [ OK ]   in this customer's inventory : AAA            <- will fetch
+    [WARN]   NOT deployed here, will skip : PCRF           <- absent
+    [INFO] Suggested diagnostics : threaddump,gdb_process
+    ----------------------------------------------------------------------
+    Guidance:
+      Auth failures and call drops usually point at AAA realm config,
+      Diameter session state, or PCRF policy timeouts. ...
+
+Two things to notice:
+
+  - Apps the customer doesn't deploy are silently skipped (with a WARN).
+    On a customer with no PCRF, the symptom still fetches what it can
+    (just AAA).
+  - If NONE of the symptom's apps are in inventory, the script exits
+    with an error -- symptom-driven mode only makes sense if at least
+    one app is present.
+
+
+----------------------------------------------------------------------
+4. DATE / TIME PROMPT  (same as Path 1)
+----------------------------------------------------------------------
+
+    Date (YYYY-MM-DD) [2026-05-22]:
+    Start time (HH:MM) [08:14]:
+    End time (HH:MM) [09:14]:
+    Decompress *.gz after download? [y/n] [y]:
+
+Defaults: today's date, last-hour window.
+
+
+----------------------------------------------------------------------
+5. REVIEW + CONFIRM
+----------------------------------------------------------------------
+
+    [INFO] Window     : 2026-05-22 08:14  ->  2026-05-22 09:14
+    [INFO] Output dir : logs/orange/DIAG_20260522_0814-0914_call_drop_authentication_failure
+    [INFO] Categories : AAA
+    Proceed with collection? [Y/n]:
+
+Output dir naming convention:
+
+    DIAG_<DATE>_<START>-<END>_<symptom-slug>
+
+The DIAG_ prefix (vs. MANUAL_ for Path 1) tells you at a glance the
+folder came from a symptom investigation. The slugified symptom name
+is appended so you can tell which incident was investigated even
+months later.
+
+
+----------------------------------------------------------------------
+6. FETCH + WRITE THE DIAGNOSTIC CHECKLIST
+----------------------------------------------------------------------
+
+For every app from the resolution that's in inventory, the script
+shells out to:
+
+    fetch_logs.sh -t <APP> -s ALL -d <START_TS> -e <END_TS> -o <DIAG_DIR>/<APP>
+
+Same fetcher as Path 1. Same summary line:
+
+    Summary:    total=1  success=1  no_files=0  failed=0
+    Categories: total=1  ok=1       no_files=0  failed=0
+
+THE UNIQUE-TO-PATH-2 STEP: writes SUGGESTED_DIAGNOSTICS.txt into the
+DIAG folder:
+
+    ======================================================================
+      Suggested diagnostics for: Call Drop / Authentication Failure
+      Customer  : orange (Orange Telco)
+      Window    : 2026-05-22 08:14  ->  2026-05-22 09:14
+      Generated : Fri May 22 09:14:08 UTC 2026
+    ======================================================================
+
+    WHY (from symptoms.conf):
+    Auth failures and call drops usually point at AAA realm config, ...
+
+    APPS for which logs were fetched:
+      AAA
+
+    DIAGNOSTICS to run MANUALLY on the relevant host(s):
+    (The collector did NOT run any of these on the remote processes.)
+
+    ----------------------------------------------------------------------
+    [ threaddump ]
+    ----------------------------------------------------------------------
+    JVM thread dump:
+      1. Find the JVM pid:        pgrep -fa java | grep -i <app-name>
+      2. Send SIGQUIT:            kill -3 <PID>
+      3. Output appears in the JVM's stdout log ...
+
+    ----------------------------------------------------------------------
+    [ gdb_process ]
+    ----------------------------------------------------------------------
+    Native stack backtrace via gdb (WARNING: attach briefly pauses
+    the process):
+      1. Find the pid:            pgrep -fa <app-binary>
+      2. Capture:                 gdb -p <PID> -batch \
+                                     -ex "thread apply all bt" \
+                                     -ex "quit" > /tmp/gdb_<app>.txt 2>&1
+      3. Copy /tmp/gdb_<app>.txt back into this folder.
+
+The checklist text comes from a function dx_guidance() inside
+collect.sh. It currently knows 4 diagnostic keys:
+
+    threaddump, gdb_process, heap_dump, tcpdump
+
+To add a new one (e.g., iostat_capture), add a `case` arm there.
+
+
+----------------------------------------------------------------------
+WHAT IT DOES *NOT* DO
+----------------------------------------------------------------------
+
+  - NEVER runs kill -3, jstack, gdb -p on customer processes itself.
+    By design -- a script typo could pause a live AAA. The engineer
+    reads the checklist and runs them by hand on the remote.
+  - Doesn't slice log contents -- fetches whole files (mtime filter).
+    Slice locally with awk after if you need.
+  - Doesn't auto-correlate. If the symptom mentions 3 apps and only
+    2 are in inventory, the third is silently skipped -- engineer
+    must notice the WARN.
+
+
+----------------------------------------------------------------------
+HOW TO EXTEND IT
+----------------------------------------------------------------------
+
+To add a new symptom, edit config/symptoms.conf -- NO code change:
+
+    [ISSUE: TCP RST Storm on Radius]
+    APPS=AAA,DRA
+    DIAGNOSTICS=threaddump,tcpdump
+    GUIDANCE=Sudden TCP RST on Radius port 1812 -- look at AAA log for
+     EAP timeout patterns. Run tcpdump on the Radius interface to
+     confirm it's not upstream firewall churn.
+
+Next time anyone runs `start -> 2`, this new symptom appears in the
+menu. No restart, no script change.
+
+If your DIAGNOSTICS= key is one of the 4 known ones, you get rich
+guidance text automatically. If you invent a new key (e.g.,
+iostat_capture), the checklist will say:
+
+    "No guidance recorded for key iostat_capture.
+     Add one in dx_guidance()."
+
+At that point, add a case arm in collect.sh.
+
+
+----------------------------------------------------------------------
+SUMMARY (one-paragraph version for L1)
+----------------------------------------------------------------------
+
+Symptom-driven mode lets you pick "what the customer is reporting"
+(e.g., Call Drop) from a list. The script figures out which Alepo
+apps usually have evidence for that symptom, checks which of those
+are actually deployed for this customer, fetches their logs into a
+DIAG_... folder, and writes a step-by-step checklist of manual
+diagnostics (thread dump, gdb, etc.) the engineer should run on
+the remote. The script DOES NOT touch the customer's processes
+itself -- everything in the checklist is run by the engineer.

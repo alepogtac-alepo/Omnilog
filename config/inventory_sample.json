@@ -1,0 +1,42 @@
+{
+  "_comment": [
+    "inventory_sample.json  -  example inventory for `collect.sh setup <file.json>`",
+    "",
+    "Hand this file to the collector and it expands every (host, app) into",
+    "config/inventory.txt using catalog.conf defaults. No prompts, no customer",
+    "questions -- the site name and SSH defaults are read straight from here.",
+    "Keys beginning with _ (like this one) are ignored.",
+    "",
+    "Top-level keys:",
+    "  site            (optional) groups output as logs/<site>/...; default 'default'",
+    "  env             (optional) prod | uat | dr; default 'prod'",
+    "  retention_days  (optional) auto-prune runs older than N days; default off",
+    "  ssh.user/port   (optional) default SSH login applied to every host",
+    "  hosts[]         (required) one entry per IP/hostname",
+    "",
+    "Each host:",
+    "  host            (required) IP or FQDN",
+    "  user/port       (optional) override the ssh defaults for this host",
+    "  apps[]          (required) either a bare app name (uses catalog defaults)",
+    "                  or an object with path/patterns/user/port overrides.",
+    "",
+    "A bare app name must exist in catalog.conf. An unknown app is accepted",
+    "ONLY if you give it a \"path\" (it is then learned into catalog.conf)."
+  ],
+  "site": "acme-prod",
+  "env": "prod",
+  "retention_days": 7,
+  "ssh": { "user": "alepo", "port": 22 },
+  "hosts": [
+    { "host": "10.0.0.1", "apps": ["AAA", "OCS", "PCRF"] },
+
+    { "host": "10.0.0.2", "apps": ["BILLING", "ASE"] },
+
+    { "host": "10.0.0.3", "user": "root", "apps": [
+        { "app": "WSO2", "path": "/opt/wso2/logs",
+          "patterns": ["wso2carbon.log*", "audit.log"] },
+        { "app": "CUSTOMAPP", "path": "/var/log/customapp",
+          "patterns": ["app.log*", "error.log"] }
+    ] }
+  ]
+}

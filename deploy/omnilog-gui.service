@@ -1,0 +1,26 @@
+# Reference systemd unit for OmniLog Analyzer.
+# install-service.sh writes this automatically with resolved values.
+# To install by hand: edit User= and WorkingDirectory=, create
+# /etc/omnilog-gui.conf (see omnilog-gui.conf.example), then:
+#   cp omnilog-gui.service /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now omnilog-gui
+[Unit]
+Description=OmniLog Analyzer Web GUI
+After=network.target
+
+[Service]
+Type=simple
+User=alepo
+WorkingDirectory=/home/alepo/OmniLogs/source
+EnvironmentFile=/etc/omnilog-gui.conf
+# /usr/bin/env is an absolute path (systemd requirement); ${PYTHON} and the
+# rest come from the EnvironmentFile so this unit stays host-independent.
+# install-service.sh appends --cert/--key when TLS is on (the default: it
+# generates a self-signed pair into <dir>/config/.ssl/ at install time;
+# CERT_FILE/KEY_FILE are recorded in the EnvironmentFile).
+ExecStart=/usr/bin/env ${PYTHON} ${DIR}/omnilog_gui.py --port ${PORT} --bind ${BIND} --token ${TOKEN} --cert ${CERT_FILE} --key ${KEY_FILE}
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
