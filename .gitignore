@@ -1,0 +1,41 @@
+# =====================================================================
+#  OmniLog Analyzer -- what must never be committed
+# =====================================================================
+#  The tool writes its runtime state INTO its own folder (CLAUDE.md 4:
+#  templates are shared, per-install files never are). Some of that state
+#  is a live credential for a customer's production estate, so this file
+#  is a safety control, not tidiness.
+#
+#  NOTE: a '#' only starts a comment at the START of a line. Never put a
+#  trailing comment after a pattern -- it becomes part of the pattern and
+#  the rule silently stops matching.
+# ---------------------------------------------------------------------
+
+# --- Credentials. Never commit these. --------------------------------
+# .ssh/ holds the isolated keypair that opens every customer NE.
+# config/.ssl/ holds the self-signed TLS cert and its private key.
+.ssh/
+config/.ssl/
+
+# --- Per-install identity (CLAUDE.md 4) ------------------------------
+# Different at every customer; never shared, never committed.
+# inventory.txt may carry a password in its optional last field.
+config/inventory.txt
+config/local_env.conf
+config/hostnames.conf
+config/discovered_rows.json
+
+# --- Timestamped backups written before every config save ------------
+*.bak
+*.bak.*
+
+# --- Collected customer data (default OUTPUT_ROOT is <dir>/logs) -----
+logs/
+activity.log
+
+# --- Scratch / build artifacts ---------------------------------------
+.gui_inventory_upload.json
+__pycache__/
+*.py[cod]
+*.egg-info/
+.DS_Store

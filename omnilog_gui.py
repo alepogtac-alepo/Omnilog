@@ -36,10 +36,16 @@ exit 2
 #
 #  Design rules (same as the collector):
 #    * AIR-GAP SAFE  : zero third-party packages; pure stdlib.
-#    * NO PROD IMPACT: the ONLY commands ever run on remote servers
-#                      are  echo / test -d / find+scp (via
-#                      fetch_logs.sh)  and  tail -F  (live tail).
-#                      NO grep / NO parsing ever runs remotely.
+#    * LOW PROD IMPACT: everything run on a remote server is
+#                      READ-ONLY -- echo / test -d / find / grep /
+#                      cp / scp (via fetch_logs.sh), tail -F (live
+#                      tail), and a short-lived engine (filter_logs.py,
+#                      analytics_agent.py, raw_slice.py) working inside
+#                      its own `mktemp -d`, removed in a `finally:`.
+#                      All of it under nice -n 10 + ionice -c3, so it
+#                      loses to the production application. Nothing is
+#                      installed; nothing is left running.
+#                      See docs/NE-SAFETY.md for the full inventory.
 #    * LOW LOCAL IMPACT: fetch & slice jobs run under `nice -n 10`
 #                      (+ ionice idle class when available); searches
 #                      are capped by hits / files / time.
@@ -123,7 +129,7 @@ class ThreadingHTTPServer(ThreadingMixIn, HTTPServer):
 # Globals / paths
 # ---------------------------------------------------------------------
 APP_NAME = "OmniLog Analyzer"
-VERSION = "2.9.5"
+VERSION = "2.9.6"
 try:                        # build stamp = THIS file's own mtime, so the header
     BUILD = time.strftime(  # can prove exactly which copy is running on the server
         "%Y-%m-%d %H:%M",
@@ -10709,7 +10715,8 @@ def main():
         print("  (enter this token on the login page)")
     else:
         print("  AUTH DISABLED (--no-auth)")
-    print("  Remote impact : find+scp+tail only. No grep ever runs on prod.")
+    print("  Remote impact : read-only (find/grep/cp/scp/tail + a temp-dir")
+    print("                  engine), nice+ionice. Nothing is left behind.")
     print("  Stop with Ctrl-C.")
     print("=" * 68)
 

@@ -6,6 +6,57 @@ Newest first.
 > **Note on history:** entries jump from 2.4.7 to 2.7.51. That range was not
 > reconstructed and is a known gap.
 
+## 2.9.6 — 2026-08-18
+- **README rewritten for someone using the tool for the first time.** The
+  previous guide was already plain English, but it assumed the reader knew
+  which of the three questions (subscriber / application / machine) they were
+  asking, and it described the GUI in general terms rather than naming the
+  fields you actually type into.
+  - Setup is now a straight line: prerequisites you can check off, the exact
+    installer output you should see, the certificate warning explained before
+    you hit it, and the one-hour auto-shutdown explained *before* it surprises
+    you rather than in the security section afterwards.
+  - Host onboarding lists the five form fields by name with an example for
+    each, and explains what the job is doing while you watch its log.
+  - The first trace is step-numbered against the real labels (Key, From/To,
+    Applications, Search), and the "I got nothing back" path now leads with
+    *read the search log first* — the single habit that resolves most empty
+    results.
+  - **New §8 "Working efficiently"** — eleven habits that separate a five-
+    minute investigation from a forty-minute one, including using Show From/To
+    instead of re-searching, reopening past searches instead of re-running
+    them, and matching the feature to the question being asked.
+  - Corrections found while cross-checking the guide against the code: HTTPS
+    is automatic only via `install-service.sh` (a hand-started GUI is plain
+    HTTP), the installer needs `openssl` for that certificate and falls back
+    to HTTP without it, `sshpass` is *not* required on the collector (the key
+    is pushed over a PTY), App Templates lives under Settings -> Edit config
+    files, System Health is reached from the Overview card, and remote traces
+    are cut off by a 20-minute watchdog.
+- **Fixed a false safety claim printed on every startup.** The banner said
+  `Remote impact : find+scp+tail only. No grep ever runs on prod.` and the
+  file header said `NO grep / NO parsing ever runs remotely` -- both untrue
+  since remote tracing existed: the NE runs a read-only `grep` prefilter to
+  decide which files to copy, and `filter_logs.py` / `analytics_agent.py` /
+  `raw_slice.py` are shipped there and parse in place. Both now state what
+  actually runs (read-only find/grep/cp/scp/tail plus a short-lived temp-dir
+  engine, all under nice+ionice, nothing installed or left behind) and point
+  at `docs/NE-SAFETY.md`, which had it right all along. A safety claim that
+  overstates the guarantee is worse than none -- it is the sentence an
+  engineer would quote to a customer.
+- **Added `.gitignore`; the repo had none.** The tool writes its runtime state
+  into its own folder, so a `git add -A` on a collector that had actually been
+  used would have committed `.ssh/id_logcollect` -- the private key that opens
+  every customer NE -- along with `config/.ssl/omnilog.key`, `inventory.txt`
+  (whose last field may hold a password), `local_env.conf`, `hostnames.conf`,
+  `discovered_rows.json`, `activity.log`, every `.bak.<timestamp>` and the
+  whole of `logs/`. The shared templates (`catalog.conf`, `filters.conf`,
+  `slicer.conf`, `symptoms.conf`, `inventory_sample.json`) stay tracked, which
+  is the split CLAUDE.md section 4 describes. Also untracked the committed
+  `__pycache__/omnilog_gui.cpython-310.pyc`.
+
+
+
 ## 2.9.5 — 2026-08-12
 - **Fixed: a regex in the Match/grep box silently found nothing on a remote
   trace.** Any pattern containing a backslash escape was broken before it
