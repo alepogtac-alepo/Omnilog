@@ -22,6 +22,10 @@ Newest first.
     Applications, Search), and the "I got nothing back" path now leads with
     *read the search log first* — the single habit that resolves most empty
     results.
+  - Every `§N` cross-reference, and the whole contents table, is a working
+    in-page link -- on a 760-line guide a table of contents that cannot be
+    clicked is decoration. (The contents table also skipped §14 and numbered
+    "Change the code" as §14 when it is §15.)
   - **New §8 "Working efficiently"** — eleven habits that separate a five-
     minute investigation from a forty-minute one, including using Show From/To
     instead of re-searching, reopening past searches instead of re-running

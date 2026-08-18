@@ -3,25 +3,26 @@
 > **Find out what happened to a subscriber, on every server at once, in one place.**
 > Safe to run against live production systems. Internal GTAC / Alepo tool.
 
-**New here? Read §1 and §2 (five minutes), then do §3 → §4 → §5 in order.**
+**New here? Read [§1](#1-what-this-tool-is-for) and [§2](#2-the-words-used-in-this-guide) (five minutes), then do [§3](#3-installing-it) → [§4](#4-connecting-it-to-a-customers-servers) → [§5](#5-your-first-trace) in order.**
 That takes about 30 minutes and by the end you will have done a real trace.
 
 | I want to… | Go to |
 |---|---|
-| Understand what this thing is | §1 |
-| Learn the few words used everywhere | §2 |
-| Install it | §3 |
-| Connect it to a customer's servers | §4 |
-| Do my first trace | §5 |
-| Understand the result I got back | §6 |
-| Use the other features | §7 |
-| Get good at it (habits that save time) | §8 |
-| Change a setting | §9 |
-| Know what it does to production | §10 |
-| Update it | §11 |
-| Fix a problem | §12 |
-| Use it without a browser | §13 |
-| Change the code | §14 |
+| Understand what this thing is | [§1](#1-what-this-tool-is-for) |
+| Learn the few words used everywhere | [§2](#2-the-words-used-in-this-guide) |
+| Install it | [§3](#3-installing-it) |
+| Connect it to a customer's servers | [§4](#4-connecting-it-to-a-customers-servers) |
+| Do my first trace | [§5](#5-your-first-trace) |
+| Understand the result I got back | [§6](#6-reading-what-you-got-back) |
+| Use the other features | [§7](#7-the-other-features) |
+| Get good at it (habits that save time) | [§8](#8-working-efficiently--the-habits-that-matter) |
+| Change a setting | [§9](#9-settings) |
+| Know what it does to production | [§10](#10-what-it-does-to-production-servers) |
+| Update it | [§11](#11-updating) |
+| Fix a problem | [§12](#12-when-something-is-wrong) |
+| Use it without a browser | [§13](#13-using-it-without-a-browser) |
+| Keep it secure | [§14](#14-security-notes) |
+| Change the code | [§15](#15-for-developers) |
 
 ---
 
@@ -61,7 +62,7 @@ Yes, and this is taken seriously — these are live telecom systems.
 - It has hard memory and time limits, so a bug in the tool cannot starve a
   server.
 
-Full detail is in §10 and in `docs/NE-SAFETY.md`.
+Full detail is in [§10](#10-what-it-does-to-production-servers) and in `docs/NE-SAFETY.md`.
 
 ### What it needs
 
@@ -196,7 +197,7 @@ Check it came up:
 sudo systemctl status omnilog-gui        # should say: active (running)
 ```
 
-If it did not, see §12.
+If it did not, see [§12](#12-when-something-is-wrong).
 
 ### 3.4 Open it in your browser
 
@@ -207,7 +208,7 @@ If it did not, see §12.
 3. Enter the **login token** from the install.
 4. Look at the **version number in the header**. Remember where it is: after
    any future update, if that number did not change, the update did not take
-   effect (§11).
+   effect ([§11](#11-updating)).
 5. In the header, type your name into the **Operator** box. Do this now — it
    stamps your name on everything you run, so later you can tell your work from
    a colleague's.
@@ -295,7 +296,7 @@ App Templates**.
 
 > A newly learned application starts with a **guessed** log folder. If tracing
 > later finds nothing for that one application, that guess is the first place
-> to look (§7.5).
+> to look ([§7.5](#75-checking-what-the-tool-learned-about-an-application)).
 
 ### 4.4 Check the inventory looks sane
 
@@ -474,11 +475,11 @@ Before it starts, it **checks how busy the server already is**. It refuses to
 run on a badly overloaded node and tells you the numbers, and warns you (but
 proceeds) on a busy one.
 
-> Analytics is **switched off** on a new install. Turn it on in §9.
+> Analytics is **switched off** on a new install. Turn it on in [§9](#9-settings).
 
 ### 7.4 Working offline from collected logs
 
-Two optional pages, both **off by default** (§9):
+Two optional pages, both **off by default** ([§9](#9-settings)):
 
 - **Trace → Collect Logs Locally** copies logs onto the collector for a time
   window, so you can keep working without touching the customer's servers
@@ -522,7 +523,7 @@ forty-minute one.
    faster, lighter on the customer, and easier to read.
 2. **Read the search log before you change anything.** Empty result ≠ "not in
    the logs". Nine times out of ten the search log names the actual reason
-   (§6.2).
+   ([§6.2](#62-if-you-got-nothing)).
 3. **Ask the right question first.** Machine slow → System Health. Application
    misbehaving → Analytics. One subscriber affected → Trace. Running a trace to
    answer a capacity question wastes both your time and the customer's CPU.
@@ -533,7 +534,7 @@ forty-minute one.
 6. **Reuse Past searches.** Every search is already saved. Reopening yesterday's
    trace is free; re-running it is not.
 7. **Start with plain text in Match/grep**, and only reach for regex when plain
-   text brings back too much. Remember the dot (§5.1).
+   text brings back too much. Remember the dot ([§5.1](#51-searching-for-text-instead-of-a-subscriber)).
 8. **Only tick "retrieve raw logs" when you actually need the raw files** — for
    a vendor or a ticket. It adds work on the production server.
 9. **On a node you know is struggling**: System Health rather than Analytics, a
@@ -673,7 +674,7 @@ sudo journalctl -u omnilog-gui -n 50 --no-pager
 
 ### The page suddenly stopped responding
 
-Most likely the one-hour auto-shutdown (§3.5). Start it again with
+Most likely the one-hour auto-shutdown ([§3.5](#35-about-the-one-hour-shutdown)). Start it again with
 `sudo systemctl start omnilog-gui`.
 
 ### The browser says the connection is not private
@@ -690,13 +691,13 @@ without disturbing anything you already set.
 
 ### A search finds nothing
 
-See §6.2 — the **search log** on the server's row explains it.
+See [§6.2](#62-if-you-got-nothing) — the **search log** on the server's row explains it.
 
 ### An application shows "no matching process found"
 
 Expand the unrecognised processes underneath it in System Health. If one of
 them is the missing application, correct its entry in **App Templates**
-(§7.5). No code change needed.
+([§7.5](#75-checking-what-the-tool-learned-about-an-application)). No code change needed.
 
 ### The version did not change after an update
 
@@ -728,7 +729,7 @@ locked-down jump box.
 | `tui` | Interactive terminal console |
 
 > Started this way, the web interface does **not** shut itself down after an
-> hour — that only applies to the installed service (§3.5). Stop it with
+> hour — that only applies to the installed service ([§3.5](#35-about-the-one-hour-shutdown)). Stop it with
 > `Ctrl+C`.
 
 ---
