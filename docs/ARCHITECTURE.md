@@ -22,7 +22,7 @@ custom). The window bounds how much each live NE reads.
 - **Collector** — owns the **authoritative cross-NE correlation**: unions the
   seeds, drives a targeted second pull, and runs the final time-correlate/merge.
 
-The split exists because the linking keys cross machines (see §4).
+The split exists because the linking keys cross machines (see section 4).
 
 ## 3. End-to-end flow (four phases)
 
@@ -147,7 +147,7 @@ output grouping stay correct, while one engine pass still correlates across apps
 
 ## 10. Open decisions
 
-- Accept the on-NE-engine blast-radius trade-off (§8)? If not, fall back to
-  process-on-collector.
+- Accept the on-NE-engine blast-radius trade-off (section 8)? If not, fall
+  back to process-on-collector.
 - Single-pass (rare cross-NE gap) vs two-pass seed-union (correct, default).
 - Default `±N s` time-correlate tolerance (must span a full recharge round-trip).

@@ -23,8 +23,9 @@ of ~100 customer environments in turn, instead of installing a separate
 instance at every customer site.
 
 These are two different projects that share one dependency: the
-per-customer config split (§3) has to exist before "one GUI, many
-customers" (§4) is possible; templates (§2) are useful with or without it.
+per-customer config split (section 3) has to exist before "one GUI, many
+customers" (section 4) is possible; templates (section 2) are useful with or
+without it.
 
 ## 2. Application templates — implemented (v2.7.73)
 
@@ -84,7 +85,7 @@ Proposed layout (not implemented):
 ```
 config/
   catalog.conf          <- shared template (today's file, as-is)
-  filters.conf           <- shared template (once migrated, §2)
+  filters.conf           <- shared template (once migrated, section 2)
   customers/
     <customer-name>/
       inventory.txt      <- that customer's hosts (today's format, unchanged)
@@ -118,7 +119,7 @@ Per the team's own input: connectivity to a customer's environment will
 differ per customer — some via one jump/bastion host (SSH ProxyJump from
 the central GUI, then the existing find/scp/tail flow from there), some
 via direct reachability (VPN or routed network, no extra hop needed). This
-means the per-customer config (§3) needs an explicit connectivity mode,
+means the per-customer config (section 3) needs an explicit connectivity mode,
 e.g.:
 
 ```
@@ -137,27 +138,27 @@ customer environment before being treated as done.
 ## 6. Template editor UI — implemented (v2.7.74), drag-and-drop still pending
 
 The user's actual ask was drag-and-drop ("drag a template card onto a
-customer"), but there's no "customer" to drop onto yet (§3 isn't built).
+customer"), but there's no "customer" to drop onto yet (section 3 isn't built).
 Scoped down to what's useful today: a card-based editor for catalog.conf
 (Settings → Configs) replacing hand-edited pipe-delimited text as the
 primary way to manage templates — one card per app, Save/Add/Delete,
 same automatic backup-on-write as everything else in Settings. This is
-the UI foundation §7's drag-and-drop will reuse (the cards already exist;
-what's missing is a customer to drag them onto).
+the UI foundation that section 7's drag-and-drop will reuse (the cards
+already exist; what's missing is a customer to drag them onto).
 
-## 7. Planned: drag-and-drop onto a customer — blocked on §3
+## 7. Planned: drag-and-drop onto a customer — blocked on section 3
 
-Once §3's per-customer layer exists, the natural extension is literally
-dragging one of §6's template cards onto a customer entry (in a customer
+Once section 3's per-customer layer exists, the natural extension is literally
+dragging one of section 6's template cards onto a customer entry (in a customer
 list/picker) to apply that app's template to that customer's config
 (writing to `customers/<name>/catalog_overrides.conf` rather than the
-shared `catalog.conf`). Not started -- needs §3 built first.
+shared `catalog.conf`). Not started -- needs section 3 built first.
 
 ## 8. Status / next steps
 
-- [x] §2 catalog.conf PROCESS_PATTERN field + `app_process_patterns()` —
+- [x] Section 2: catalog.conf PROCESS_PATTERN field + `app_process_patterns()` —
       v2.7.73.
-- [x] §6 template card editor UI (Settings → Configs) — v2.7.74.
+- [x] Section 6: template card editor UI (Settings → Configs) — v2.7.74.
 - [x] `filters.conf`/`filter_logs.py`: multi-variant time/time_fmt so one
       family serves apps with different timestamp conventions ([family
       ems] now covers PCRF_EMS/ASE/AAA_EMS) — v2.7.75. AAA_EMS's exact
@@ -166,8 +167,8 @@ shared `catalog.conf`). Not started -- needs §3 built first.
 - [x] `analytics_agent.py` per-format parsers — investigated, found
       already app-agnostic (content-pattern matched), no change needed
       — v2.7.75.
-- [ ] §3 per-customer config layer — needs the open questions above
+- [ ] Section 3: per-customer config layer — needs the open questions above
       answered first.
-- [ ] §4 jump-host vs. direct connectivity per customer — needs real
+- [ ] Section 4: jump-host vs. direct connectivity per customer — needs real
       verification against a jump-host customer environment.
-- [ ] §7 drag-and-drop template-onto-customer UI — blocked on §3.
+- [ ] Section 7: drag-and-drop template-onto-customer UI — blocked on section 3.

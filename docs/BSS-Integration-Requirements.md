@@ -25,7 +25,7 @@ Note that **BILLING already has a process-pattern entry** in System Health
 broader BSS estate beyond the existing rating/billing engine already
 tracked, e.g. order management, customer/product catalog, mediation, or a
 CRM-facing component. **This needs to be confirmed with the BSS team** —
-see open question in §5.
+see open question in section 5.
 
 ## 2. Why a "template-wise framework" (not more hardcoded per-app branches)
 
@@ -105,5 +105,5 @@ not assumption — before any framework code is written.
 
 ## 6. Status
 
-Requirements draft only. No code changed. Blocked on BSS-team input (§4)
-before the profile schema in §2 can be finalized or implemented.
+Requirements draft only. No code changed. Blocked on BSS-team input (section 4)
+before the profile schema in section 2 can be finalized or implemented.

@@ -14,8 +14,9 @@ sar pull, log collection/slice/trace, Subscriber Search — is an **ad-hoc SSH
 round trip** initiated by an operator action in the GUI. There is no
 standing connection, no background poller, and no code left running on the
 NE between requests. This is a **deliberate** design choice (see
-`ARCHITECTURE.md` §7-8 and the project's read-only ethos): NEs only ever see
-`find` / `scp` / `tail -F` / one short script execution, nothing persists.
+`ARCHITECTURE.md` sections 7-8 and the project's read-only ethos): NEs only
+ever see `find` / `scp` / `tail -F` / one short script execution, nothing
+persists.
 
 The feedback identifies a real cost of that choice: **during an incident,
 someone has to be at the GUI, manually triggering scans one host (or one
@@ -70,7 +71,7 @@ collector on an interval or threshold breach.
   FACADE/PPC/RM/RPM/AAA/etc. node; a new always-listening surface (even a
   Unix-socket-only agent needs process supervision, log rotation, and a
   patching story); and it changes the SSH key's blast radius story that
-  `ARCHITECTURE.md` §8 already flags as an open trade-off for Subscriber
+  `ARCHITECTURE.md` section 8 already flags as an open trade-off for Subscriber
   Search — a resident agent is a strictly bigger version of that same
   trade-off, applied to every NE instead of only during a search.
 
@@ -114,5 +115,5 @@ room, not folded into a routine feature ticket.
 ## 5. Status
 
 Proposal only. No code changed as part of this ADR. Next step: team
-decision on scope (which of the open questions in §4 apply) before Option A
-is scheduled as an implementation task.
+decision on scope (which of the open questions in section 4 apply) before
+Option A is scheduled as an implementation task.

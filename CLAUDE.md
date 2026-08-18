@@ -142,7 +142,7 @@ deploy/
   omnilog-gui.service       Reference unit (host-independent, reads /etc/omnilog-gui.conf).
   omnilog-gui.conf.example  Reference EnvironmentFile.
 
-docs/                       Architecture + design records (see §7).
+docs/                       Architecture + design records (see section 7).
 tests/run_tests.sh          Test suite.
 ```
 
@@ -361,6 +361,7 @@ without confirming the decision was actually taken.
   works there.
 - **CHANGELOG gap** — entries jump 2.4.7 → 2.7.51. History for that range was
   not reconstructed.
-- **AAA_EMS timestamp regex** — unverified (see §5.7).
-- **Per-customer config layer** (`docs/APP-TEMPLATES.md` §3) — designed, not
-  built. Blocks the centralized multi-customer GUI and template drag-and-drop.
+- **AAA_EMS timestamp regex** — unverified (see section 5.7).
+- **Per-customer config layer** (`docs/APP-TEMPLATES.md` section 3) — designed,
+  not built. Blocks the centralized multi-customer GUI and template
+  drag-and-drop.

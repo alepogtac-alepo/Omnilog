@@ -80,7 +80,8 @@ Newest first.
     fragment (`TotalTime=1[0-9]{3}\b` → `TotalTime=1`), which cannot
     under-match; if nothing literal can be extracted, every file in the
     window is passed to the engine instead. Same principle as the process-
-    detection prefilter (CLAUDE.md §5.3): loose on the NE, exact in Python.
+    detection prefilter (CLAUDE.md section 5.3): loose on the NE, exact in
+    Python.
 - **NEW: Analytics checks the NE's load before it starts.** The scan is
   single-process at `nice 10` (the engine is never given `--jobs` on a remote
   node, and the analytics agent has no parallelism at all), so it can only
@@ -626,7 +627,7 @@ Newest first.
   `delete_catalog_row()`; `parse_catalog()` now also returns owner/sudo/
   aliases (previously only app/log_dir/patterns/notes/process_pattern).
   This is the foundation for the drag-a-template-onto-a-customer flow
-  planned once the per-customer config layer (docs/APP-TEMPLATES.md §3)
+  planned once the per-customer config layer (docs/APP-TEMPLATES.md section 3)
   is built -- not implemented yet, since there's no "customer" to drop
   onto today.
 
