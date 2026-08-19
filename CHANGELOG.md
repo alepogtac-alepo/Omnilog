@@ -6,6 +6,40 @@ Newest first.
 > **Note on history:** entries jump from 2.4.7 to 2.7.51. That range was not
 > reconstructed and is a known gap.
 
+## 2.9.8 — 2026-08-19
+- **Fixed: a noisy remote `.bashrc` was being stored as the server's name.**
+  Found in testing 2.9.7 — the PCRF instance picker listed
+  `/etc/bashrc: line 95: PROMPT_COMMAND: readonly variable` where two
+  hostnames should have been.
+  - `run_cmd()` merges stderr into stdout, so `ssh <host> 'hostname -s'`
+    comes back with whatever the remote login scripts wrote **first**.
+    Discovery took `splitlines()[0]`, which on any host with a chatty
+    `/etc/bashrc` is the warning, not the hostname. The existing
+    `2>/dev/null` cannot help: that noise is emitted by the shell *before*
+    the command runs. 2.9.7 then made this visible by persisting what
+    discovery captured.
+  - The answer is now picked out **by shape** rather than by position:
+    `valid_hostname()` requires a single token (`^[A-Za-z0-9][A-Za-z0-9._-]*$`),
+    which every form of shell noise fails on — they all carry a space, slash
+    or colon — and `clean_hostname()` scans from the **end**, because the
+    command's own output comes after the startup noise.
+  - Applied at four layers, so no single caller has to get it right:
+    the capture in discovery, the capture in **Resolve hostnames** (whose
+    old filter only rejected lines containing a space), `save_hostnames()`
+    which now refuses to write a non-name, and `parse_hostnames()` which
+    **skips invalid entries already on disk** — so an install that already
+    stored garbage repairs itself on restart, with no migration to run.
+- **A captured-noise value can no longer become an instance label.** The
+  label is used as a directory name (`<label>_<host>`), so a value carrying
+  a slash would have scattered a collection across nested folders. Such a
+  label now falls back to numbering, and `apply_discovered()` replaces an
+  existing unusable label rather than preserving it — the one case where
+  overwriting a stored label is safe, since nobody typed it.
+- **Resolve hostnames** and discovery now share one extractor as well as one
+  writer, so the two paths cannot drift apart again.
+- Tests: TN6 and TN7 cover the reported capture verbatim, both fallbacks and
+  the self-heal. Suite is 49 pass / 0 fail.
+
 ## 2.9.7 — 2026-08-19
 - **Instances are now named after the server they run on, not PCRF1/PCRF2.**
   Reported from the field: with several instances of one application the

@@ -912,6 +912,54 @@ print(ok and "RESULT_OK" or "RESULT_BAD %s %s %s %s" % (names, a1, a2, paths))
 PYEOF
 )"
     if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
+    # ---------- TN6: shell noise must not become a hostname ----------
+    # run_cmd() merges stderr into stdout, so `ssh host 'hostname -s'` returns
+    # whatever the remote login scripts printed first. A real install reported
+    # "/etc/bashrc: line 95: PROMPT_COMMAND: readonly variable" as the name of
+    # two of its PCRFs. `2>/dev/null` cannot fix it -- that noise is emitted
+    # before the command runs -- so the answer is picked out by shape.
+    t_start "TN6: a noisy remote bashrc does not become the server name"
+    out="$("$py" - <<PYEOF 2>&1
+PROJECT = "$PROJECT_DIR"
+$harness
+noise = "/etc/bashrc: line 95: PROMPT_COMMAND: readonly variable"
+ok = (G.clean_hostname(noise + "\nalepopcrf1\n") == "alepopcrf1"
+      and G.clean_hostname("-bash: warning: setlocale\nalepoaaa2\n") == "alepoaaa2"
+      and G.clean_hostname(noise + "\n") == ""
+      and G.clean_hostname("") == ""
+      and not G.valid_hostname(noise)
+      and not G.valid_hostname("two words")
+      and not G.valid_hostname("a/b")
+      and G.valid_hostname("alepopcrf1")
+      and G.valid_hostname("pcrf-primary"))
+print(ok and "RESULT_OK" or "RESULT_BAD")
+PYEOF
+)"
+    if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
+
+    # ---------- TN7: garbage never stored, and existing garbage ignored ----
+    t_start "TN7: noise is never written, and an install with it self-heals"
+    out="$("$py" - <<PYEOF 2>&1
+PROJECT = "$PROJECT_DIR"
+$harness
+noise = "/etc/bashrc: line 95: PROMPT_COMMAND: readonly variable"
+G.save_hostnames({"10.0.0.1": noise, "10.0.0.2": "alepopcrf2"})
+a = G.parse_hostnames()
+hp = os.path.join(G.CONFIG_DIR, "hostnames.conf")
+open(hp, "w").write("10.0.0.9|" + noise + "\n10.0.0.8|alepopcrf8\n")
+b = G.parse_hostnames()
+# and a label that would become a directory name must never carry a slash
+props = [{"category": "PCRF", "host": "10.0.0.1"},
+         {"category": "PCRF", "host": "10.0.0.2"}]
+G.label_instances(props, {"10.0.0.1": noise, "10.0.0.2": "alepopcrf2"})
+c = [(p["category"], p["server"]) for p in props]
+ok = (a == {"10.0.0.2": "alepopcrf2"}
+      and b == {"10.0.0.8": "alepopcrf8"}
+      and c == [("PCRF", "PCRF1"), ("PCRF", "alepopcrf2")])
+print(ok and "RESULT_OK" or "RESULT_BAD %s %s %s" % (a, b, c))
+PYEOF
+)"
+    if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
 }
 
 # =====================================================================
