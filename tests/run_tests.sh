@@ -769,6 +769,152 @@ EOF
 }
 
 # =====================================================================
+#  INSTANCE NAMING TESTS  (offline; exercise omnilog_gui directly)
+# =====================================================================
+#  Instances used to be labelled PCRF1/PCRF2 from digits dug out of the
+#  hostname, falling back to counting. With several instances of one app
+#  that produced names nobody could map back to a real machine. They are
+#  now named after the box, so these guard the rule and its fallbacks.
+# =====================================================================
+
+run_naming() {
+    want_tag naming || return 0
+    printf "\n${B}== Instance naming tests (offline) ==${X}\n"
+
+    local py
+    py="$(command -v python3 || command -v python || true)"
+    if [[ -z "$py" ]]; then
+        t_start "TN: instance naming"
+        t_skip "python3 not installed"
+        return 0
+    fi
+
+    # Shared harness: import the GUI, point it at a scratch config dir, and
+    # replay the labelling rule job_discover() applies (that loop itself
+    # needs live SSH, so the rule is exercised, not the ssh plumbing).
+    local harness
+    harness=$(cat <<'PYEOF'
+import json, os, sys, tempfile
+sys.path.insert(0, PROJECT)
+import omnilog_gui as G
+tmp = tempfile.mkdtemp(prefix="omnilog_naming_")
+G.SCRIPT_DIR = tmp
+G.CONFIG_DIR = os.path.join(tmp, "config")
+os.makedirs(G.CONFIG_DIR)
+G.WORKER_USER = None
+
+def label_all(proposals, host_hostname):
+    # Calls the REAL rule, so a change to job_discover's labelling is caught
+    # here rather than passing against a copy of the old logic.
+    G.label_instances(proposals, host_hostname)
+    return [(p["category"], p["server"]) for p in proposals]
+PYEOF
+)
+
+    # ---------- TN1: several instances of one app ----------
+    t_start "TN1: multiple PCRFs are named after their own hosts"
+    local out
+    out="$("$py" - <<PYEOF 2>&1
+PROJECT = "$PROJECT_DIR"
+$harness
+got = label_all([{"category": "PCRF", "host": "10.0.0.1"},
+                 {"category": "PCRF", "host": "10.0.0.2"},
+                 {"category": "PCRF", "host": "10.0.0.3"}],
+                {"10.0.0.1": "alepopcrf1", "10.0.0.2": "alepopcrf2",
+                 "10.0.0.3": "alepopcrf3"})
+print(got == [("PCRF", "alepopcrf1"), ("PCRF", "alepopcrf2"),
+              ("PCRF", "alepopcrf3")] and "RESULT_OK" or "RESULT_BAD %s" % (got,))
+PYEOF
+)"
+    if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
+
+    # ---------- TN2: one box, several apps ----------
+    # The old trailing-digit rule read the HOST's number, so a box called
+    # alepoapp02 running three apps reported PCRF2 / AAA2 / RM2 -- three
+    # "instance 2"s where there was one of each.
+    t_start "TN2: one host running 3 apps names all 3 rows after that host"
+    out="$("$py" - <<PYEOF 2>&1
+PROJECT = "$PROJECT_DIR"
+$harness
+got = label_all([{"category": "PCRF", "host": "10.0.0.9"},
+                 {"category": "AAA", "host": "10.0.0.9"},
+                 {"category": "RM", "host": "10.0.0.9"}],
+                {"10.0.0.9": "alepoapp02"})
+want = [("PCRF", "alepoapp02"), ("AAA", "alepoapp02"), ("RM", "alepoapp02")]
+print(got == want and "RESULT_OK" or "RESULT_BAD %s" % (got,))
+PYEOF
+)"
+    if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
+
+    # ---------- TN3: fallbacks ----------
+    t_start "TN3: no hostname falls back to numbering; duplicates stay distinct"
+    out="$("$py" - <<PYEOF 2>&1
+PROJECT = "$PROJECT_DIR"
+$harness
+a = label_all([{"category": "PCRF", "host": "1.1.1.1"},
+               {"category": "PCRF", "host": "1.1.1.2"}], {})
+b = label_all([{"category": "PCRF", "host": "2.2.2.1"},
+               {"category": "PCRF", "host": "2.2.2.2"}],
+              {"2.2.2.1": "pcrf", "2.2.2.2": "pcrf"})
+c = label_all([{"category": "PCRF", "host": "3.3.3.1"}],
+              {"3.3.3.1": "alepopcrf1.core.example.net"})
+ok = (a == [("PCRF", "PCRF1"), ("PCRF", "PCRF2")]
+      and b == [("PCRF", "pcrf"), ("PCRF", "PCRF1")]
+      and c == [("PCRF", "alepopcrf1")])
+print(ok and "RESULT_OK" or "RESULT_BAD %s %s %s" % (a, b, c))
+PYEOF
+)"
+    if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
+
+    # ---------- TN4: hostnames.conf is written and MERGED ----------
+    # Discovery already runs `hostname -s`; it must persist what it learned,
+    # and a later partial discovery must not blank hosts it did not visit.
+    t_start "TN4: save_hostnames writes, and merges instead of clobbering"
+    out="$("$py" - <<PYEOF 2>&1
+PROJECT = "$PROJECT_DIR"
+$harness
+G.save_hostnames({"10.0.0.1": "alepopcrf1", "10.0.0.2": "alepopcrf2"})
+G.save_hostnames({"10.0.0.3": "alepoaaa1"})
+got = G.parse_hostnames()
+want = {"10.0.0.1": "alepopcrf1", "10.0.0.2": "alepopcrf2",
+        "10.0.0.3": "alepoaaa1"}
+print(got == want and G.save_hostnames({}) == 0
+      and "RESULT_OK" or "RESULT_BAD %s" % (got,))
+PYEOF
+)"
+    if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
+
+    # ---------- TN5: apply_discovered ----------
+    t_start "TN5: apply_discovered is per-app unique and refreshes in place"
+    out="$("$py" - <<PYEOF 2>&1
+PROJECT = "$PROJECT_DIR"
+$harness
+open(os.path.join(G.CONFIG_DIR, "inventory.txt"), "w").write("")
+rows = [{"category": "PCRF", "server": "alepopcrf1", "host": "10.0.0.1",
+         "user": "alepo", "port": "22", "path": "/l/pcrf",
+         "pattern": "*.log", "password": ""},
+        {"category": "AAA", "server": "alepopcrf1", "host": "10.0.0.1",
+         "user": "alepo", "port": "22", "path": "/l/aaa",
+         "pattern": "*.log", "password": ""}]
+drp = os.path.join(G.CONFIG_DIR, "discovered_rows.json")
+json.dump(rows, open(drp, "w"))
+a1 = G.apply_discovered()
+names = [(r["category"], r["server"]) for r in G.parse_inventory()]
+rows[0]["path"] = "/l/pcrf/corrected"
+json.dump(rows, open(drp, "w"))
+a2 = G.apply_discovered()
+inv = G.parse_inventory()
+paths = [r["path"] for r in inv if r["category"] == "PCRF"]
+ok = (names == [("PCRF", "alepopcrf1"), ("AAA", "alepopcrf1")]
+      and a1[:2] == (2, 0) and a2[:2] == (0, 1)
+      and len(inv) == 2 and paths == ["/l/pcrf/corrected"])
+print(ok and "RESULT_OK" or "RESULT_BAD %s %s %s %s" % (names, a1, a2, paths))
+PYEOF
+)"
+    if grep -q RESULT_OK <<<"$out"; then t_pass; else t_fail "$out"; fi
+}
+
+# =====================================================================
 #  INTEGRATION TESTS  (require SSH access to TEST_HOST)
 # =====================================================================
 
@@ -1169,6 +1315,7 @@ main() {
     run_static
     run_unit
     run_json
+    run_naming
     run_integration
 
     printf "\n${B}== Summary ==${X}\n"

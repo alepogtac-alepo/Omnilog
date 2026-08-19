@@ -6,6 +6,58 @@ Newest first.
 > **Note on history:** entries jump from 2.4.7 to 2.7.51. That range was not
 > reconstructed and is a known gap.
 
+## 2.9.7 — 2026-08-19
+- **Instances are now named after the server they run on, not PCRF1/PCRF2.**
+  Reported from the field: with several instances of one application the
+  names were confusing and did not map back to any real machine. Discovery
+  used to dig a number out of the hostname and fall back to counting, which
+  broke in three ways:
+  - **hostnames carrying no number** (`pcrf-primary`, `pcrf-standby`) were
+    numbered in the order their IPs happened to be typed into the setup box,
+    so the same machine came back as PCRF1 one day and PCRF2 the next;
+  - **the trailing-digit rule read the HOST's number**, so a single box called
+    `alepoapp02` running three applications reported `PCRF2`, `AAA2` and
+    `RM2` — three "instance 2"s where there was exactly one of each;
+  - `alepopcrf04` became `PCRF4`, which is not what the customer calls it.
+
+  The application still groups the picker (**PCRF**), and underneath it the
+  instances are now the real hostnames (**alepopcrf1**, **alepopcrf2**) in
+  Trace, Analytics, Collect, the Trace-in-Local-Logs scope list and the
+  per-node search status rows. Hovering one shows its IP, log path and stored
+  label. Uniqueness is now **per application** rather than global, because one
+  box legitimately runs PCRF *and* AAA and both rows should name that box —
+  globally-unique labels were what forced the second one to a different name.
+  The rule moved out of `job_discover()` into `label_instances()` so it can be
+  tested without SSH.
+- **Discovery now records the hostnames it already learned.** It runs
+  `hostname -s` on every box it visits and used to throw the answer away, so
+  `hostnames.conf` stayed empty and nothing in the UI could show a server
+  name until someone knew to press **Resolve hostnames** separately. It now
+  writes them (`save_hostnames()`, merging rather than clobbering, so
+  discovering two of five hosts does not blank the other three).
+- The inventory table gained a read-only **Hostname** column, and its
+  **Server** column is now labelled **Instance** with a tooltip explaining
+  that the label keys saved searches and the collected run folder.
+- **Existing inventories are untouched.** A row that already says `PCRF1`
+  keeps that label — it names the collected run folder (`PCRF1_<host>`) and
+  keys saved searches, so renaming it would orphan both. Only newly
+  discovered rows get hostnames; re-running discovery refreshes a known row
+  in place rather than renaming it.
+- Fixed: tooltips built from data now go through an attribute-safe escaper
+  (`escA`). `esc()` deliberately leaves `"` alone, which is correct between
+  tags and wrong inside an attribute — and the new tooltip carries a log path.
+- **Resolve hostnames** and discovery now share one writer
+  (`save_hostnames()`) instead of each formatting `hostnames.conf`
+  themselves. A side effect worth having: a host that resolved last
+  time but times out on this pass keeps its known name rather than
+  silently reverting to a bare IP.
+- Removed `server_label_from_host()`, the digit-extraction helper the old
+  scheme depended on; nothing calls it now.
+- Tests: five offline naming tests (TN1-TN5) covering the multi-instance case,
+  one host running several applications, both fallbacks (no hostname,
+  duplicate hostnames), hostname persistence and merge, and
+  `apply_discovered()` refreshing in place. Suite is 47 pass / 0 fail.
+
 ## 2.9.6 — 2026-08-18
 - **README rewritten for someone using the tool for the first time.** The
   previous guide was already plain English, but it assumed the reader knew

@@ -84,7 +84,7 @@ Only six. Everything else is plain English.
 | **Collector** | The machine you install this on — your laptop, a jump server, a VM. It does the work and stores the results. |
 | **NE** *(Network Element)* | A customer's production server you are investigating — a PCRF, a FACADE box. Just read it as "a server". |
 | **Application** | A product running on those servers: PCRF, FACADE, PPC, RM, AAA, Billing, EMS… |
-| **Instance** | One copy of an application. If PCRF runs on five servers, those are PCRF1 … PCRF5. |
+| **Instance** | One copy of an application. If PCRF runs on five servers, those are its five instances — each named after the server it runs on. |
 | **Window** | The **From / To** time range you are asking about. |
 | **Key** | The thing you are tracing: usually an MSISDN, but a Session-Id or any user id works too. |
 
@@ -274,7 +274,10 @@ Press **Set up these hosts** and watch the log appear underneath.
 3. Logs in and **works out which applications are running** on each server, and
    where their logs live.
 4. Writes all that into its inventory.
-5. Names each instance after the real server, so `alepopcrf1` becomes `PCRF1`.
+5. Names each instance after the server it runs on, so the PCRF on
+   `alepopcrf1` is listed as **PCRF → alepopcrf1**. With several instances of
+   one application you pick the machine by name rather than guessing which
+   box "PCRF2" was.
 
 Run it again any time the customer gives you more servers. Nothing you already
 have is lost.
@@ -323,8 +326,10 @@ you do **not** need to collect or download anything first.
    problem. Look at the small grey label next to the boxes: it tells you which
    clock these times are in (the customer's server clock, not yours).
 3. **Applications** — tick the applications to search. The individual instances
-   appear underneath; leave them all ticked, or untick down to one if you
-   already know where to look.
+   appear underneath, listed by **hostname** (`alepopcrf1`, `alepopcrf2`), so
+   you can see exactly which machines you are about to hit. Leave them all
+   ticked, or untick down to one if you already know where to look. Hover an
+   instance to see its IP and log path.
 4. Press **Search**.
 
 Each server is searched at the same time and gets its own progress line under
